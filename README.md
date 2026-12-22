@@ -40,15 +40,38 @@ Data coverage: every working day from **2020-01-06** onward. No data exists upst
 
 ## Run locally (optional)
 
-```bash
-pip install -r requirements.txt
-python fetcher.py
-ls data/
+The published files refresh on GitHub, so you only need this for development. Requires Python 3.12 or newer.
+
+**Windows (PowerShell)**
+
+```powershell
+py -3.13 -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+.\venv\Scripts\python.exe fetcher.py
 ```
+
+**Linux / macOS**
+
+```bash
+python3 -m venv venv
+venv/bin/pip install -r requirements.txt
+venv/bin/python fetcher.py
+```
+
+`.gitattributes` keeps text files on LF line endings on every OS. Keep it: without it, a run on Windows marks every CSV line as changed.
+
+Setting up a new Windows computer? [CLAUDE.md](CLAUDE.md#working-on-windows) has the full checklist and troubleshooting.
 
 ## Changelog
 
-### v0.4.1 — current
+### v0.4.2 — current
+- Development moved to Windows. No changes to the fetcher, workflow, URLs or data.
+- `CLAUDE.md`: added Windows rules for Claude, a setup checklist and troubleshooting, and refreshed the project status.
+- `README.md`: added Windows commands for running locally.
+- Added `.gitattributes` to keep LF line endings on every OS, so running the fetcher on Windows doesn't mark every CSV line as changed.
+- `.gitignore`: added `.claude/settings.local.json`, which holds per-machine settings.
+
+### v0.4.1
 - Docs only. No code or data changes.
 - Rewrote `CLAUDE.md` as a self-contained guide for setting the project up on a new machine: setup steps, what `git clone` doesn't carry, workflow behaviour, the CSV format contract and troubleshooting.
 - Corrected the data notes: SBI publishes on the 1st, 3rd and 5th Saturdays of each month, and the upstream mirror has one Sunday row (2026-09-27), which is passed through as-is.

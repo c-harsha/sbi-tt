@@ -1,0 +1,5 @@
+# Keep every text file LF in the repo and in the working copy, on every OS.
+# On Windows, pandas writes CRLF line endings, so without this rule a local
+# run of fetcher.py would show every line of data/*.csv as changed.
+# This overrides core.autocrlf.
+* text=auto eol=lf

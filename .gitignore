@@ -2,3 +2,4 @@ __pycache__/
 *.pyc
 venv/
 .streamlit/
+.claude/settings.local.json

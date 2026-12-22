@@ -13,57 +13,149 @@ Publish daily SBI TT BUY / TT SELL reference rates (USD, EUR, JPY, GBP) as raw C
 | GitHub repo | `c-harsha/sbi-tt` (public, so raw URLs work without auth) |
 | Remote (SSH) | `git@github.com:c-harsha/sbi-tt.git` |
 | Default branch | `main` (only branch) |
-| Local folder name on the old machine | `~/sbi-tt-avg` (left over from the averaging era; the name does not matter) |
+| Development machine | Windows (moved from Debian Linux in December 2026) |
+| Local folder | `%USERPROFILE%\projects\sbi-tt` suggested; the name does not matter. It was `~/sbi-tt-avg` on the Linux machine. |
 | Project name in README | `sbi-tt-rates` |
-| Current version | v0.4.1 (see README changelog) |
+| Current version | v0.4.2 (see README changelog) |
 
-## Moving to a new machine
+## Working on Windows
 
-### 1. Prerequisites
+Development happens on native Windows. No WSL or Docker is needed. The daily job does not depend on this computer: it runs on GitHub's Ubuntu runners, whether the PC is on or off.
 
-- **Git** with an SSH key added to the `c-harsha` GitHub account. Test with `ssh -T git@github.com`. Or clone over HTTPS instead.
-- **Python 3.12+**. CI uses 3.12; the old machine ran 3.13.5. Both work.
-- **GitHub CLI (`gh`)**, optional but handy for checking and triggering workflow runs. Run `gh auth login` and choose SSH as the git protocol.
+### Rules for Claude
 
-### 2. Clone and set up
+- **Interpreter:** always call the venv's Python by path. Git Bash: `venv/Scripts/python.exe`. PowerShell: `.\venv\Scripts\python.exe`. The Linux path `venv/bin/python` does not exist here.
+- **Shell:** with Git for Windows installed, Claude Code has a Bash tool (Git Bash) and usually a PowerShell tool as well. Match the syntax to the tool: Unix syntax and forward slashes in Bash, PowerShell syntax in PowerShell.
+- **Don't activate the venv.** Calling `python.exe` by path avoids PowerShell's execution-policy error on `Activate.ps1`.
+- **`python` or `python3` may be the Microsoft Store stub.** Use `py -3.13` to create the venv, and the venv path after that.
+- **Line endings:** `.gitattributes` keeps every text file LF. Don't remove it. pandas writes CRLF on Windows, so without it every line of `data/*.csv` would show as changed. After a local run, git may print `CRLF will be replaced by LF`. That warning is harmless.
+- **Encoding:** pass `encoding="utf-8"` when opening text files in Python. Older Python versions on Windows default to cp1252, and the docs contain non-ASCII characters.
+- **`refresh.yml` stays Linux.** Its `run:` steps execute in bash on `ubuntu-latest`. Don't convert them to Windows syntax.
+- **No Task Scheduler job.** GitHub Actions is the only scheduler.
 
-```bash
-git clone git@github.com:c-harsha/sbi-tt.git
-cd sbi-tt
-python3 -m venv venv              # venv/ is gitignored
-./venv/bin/pip install -r requirements.txt
-./venv/bin/python fetcher.py      # optional: regenerates data/ locally
+### Setup checklist (fresh Windows computer)
+
+GitHub holds everything needed. No files have to be copied from the Linux machine.
+
+**1. Install the tools** (PowerShell, no administrator window needed; approve any prompts)
+
+```powershell
+winget install --id Git.Git -e
+winget install --id GitHub.cli -e
+winget install --id Python.Python.3.13 -e
+irm https://claude.ai/install.ps1 | iex
 ```
 
-`fetcher.py` should print four lines like `USD: wrote 1626 rows to .../data/usd.csv, latest = 2026-11-02`.
+The last line installs the Claude Code CLI. Skip it if you only want the desktop app, from https://claude.com/download. Close PowerShell and open a new window so the new commands are found, then check:
 
-### 3. What does NOT come with `git clone`
+```powershell
+git --version
+gh --version
+py -3.13 --version
+```
 
-| Item | Where it lived on the old machine | What to do |
-|---|---|---|
-| `venv/` | `./venv` | Recreate as above. |
-| Claude Code permissions | `.claude/settings.local.json`, ignored via the global `~/.config/git/ignore` | Optional. Most old entries were stale (Streamlit, Docker, Flask, an unrelated project). The ones still useful: `Bash(python fetcher.py)`, `Bash(./venv/bin/python *)`, `Bash(pip install *)`, `Bash(./venv/bin/pip install *)`, `Bash(gh workflow *)`, `Bash(gh run *)`, `Bash(git add *)`, `Bash(git push *)`. |
-| Claude Code memory | `~/.claude/projects/-home-harsha-sbi-tt-avg/memory/` | Was empty. Nothing to copy. |
-| `gh` auth, SSH keys | `~/.config/gh/`, `~/.ssh/` | Set up fresh on the new machine. Don't copy tokens around. |
+Python 3.12 or newer works. CI uses 3.12.
 
-Nothing else is machine-specific. No secrets, no `.env`, no local services.
+**2. Set the git identity.** Use the same name and email as the existing commits. `git log -1 --format="%an <%ae>" 6ef1bc6` on any clone shows them.
 
-### 4. Always pull before editing
+```powershell
+git config --global user.name "Harsha"
+git config --global user.email "<same email as the existing commits>"
+```
 
-The bot commits to `main` almost every day (`data: refresh YYYY-MM-DD`). A local checkout falls behind quickly: the old machine was 114 commits behind by 2026-11-03. Before changing anything:
+**3. Sign in to GitHub**
+
+```powershell
+gh auth login
+```
+
+Choose GitHub.com, then SSH, then generate a new SSH key and let `gh` upload it, then sign in with the browser as `c-harsha`. Check it:
+
+```powershell
+ssh -T git@github.com
+```
+
+Answer `yes` to the first-time host question. The expected reply is `Hi c-harsha! You've successfully authenticated, but GitHub does not provide shell access.` Create a new key on this computer; don't copy keys or tokens from the old one.
+
+**4. Clone.** Keep it out of OneDrive-synced folders (often Desktop and Documents), because syncing `.git` and `venv` causes locked files.
+
+```powershell
+mkdir $HOME\projects -Force
+cd $HOME\projects
+git clone git@github.com:c-harsha/sbi-tt.git
+cd sbi-tt
+```
+
+**5. Create the Python environment**
+
+```powershell
+py -3.13 -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+**6. Verify**
+
+```powershell
+.\venv\Scripts\python.exe fetcher.py
+git diff --stat
+gh run list --limit 5
+```
+
+- `fetcher.py` prints four lines like `USD: wrote 1660 rows to ...\data\usd.csv, latest = 2026-12-19`.
+- `git diff --stat` shows nothing, or only a few lines per CSV: new rates, or same-date rows that swapped places (see "Known issue" under Domain notes). CRLF warnings are harmless. Thousands of changed lines means the line-ending rule isn't working. Either way, finish with `git restore data/` and let the workflow publish the data.
+- `gh run list` shows recent runs as `success`.
+
+**7. Open it in Claude**
+
+- **Desktop app:** open the **Code** tab, choose the local environment, and select the `sbi-tt` folder as the project folder. Ordinary chats in the app don't work inside the folder or load this file.
+- **CLI:** run `claude` from inside the `sbi-tt` folder.
+
+Claude reads this `CLAUDE.md` automatically. To confirm, ask: "What does this project do, and is the daily refresh healthy?"
+
+### What does not come with the clone
+
+| Item | What to do |
+|---|---|
+| `venv/` | Recreate it (step 5). A Linux venv cannot run on Windows. |
+| `.claude/settings.local.json` | Start fresh. The old one held Linux paths and stale entries. It is gitignored. |
+| Claude Code memory | Nothing to copy; it was empty. This file holds the project knowledge. |
+| Claude Code plugins and global settings | Optional; reinstall any you want. The project needs none. |
+| `gh` sign-in, SSH keys | Create new ones (step 3). |
+
+There are no secrets, `.env` files or local services.
+
+### Retiring the Linux checkout
+
+Before deleting it, `git status` should be clean and `git log --branches --not --remotes` should print nothing. The Linux checkout can also stay as a spare: pull before editing on either machine, and push when done.
+
+### Windows troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `py`, `git` or `gh` is not recognised | Open a new terminal. If it persists, rerun the matching `winget install`. |
+| `python` opens the Microsoft Store | Use `py -3.13` or the venv path. |
+| `Activate.ps1 cannot be loaded because running scripts is disabled` | Don't activate; call `.\venv\Scripts\python.exe` directly. |
+| `Permission denied (publickey)` | Rerun `gh auth login` with SSH, or clone over HTTPS: `gh auth setup-git`, then `git clone https://github.com/c-harsha/sbi-tt.git`. |
+| Every line in `data/*.csv` shows as changed | Check that `.gitattributes` exists, then run `git restore data/`. |
+| `ReadTimeout` from `fetcher.py` | Usually a temporary network problem reaching GitHub. Run it again. The script rewrites whole files, so a rerun is always safe. |
+| `git push` rejected (non-fast-forward) | The bot pushed first. Run `git pull --rebase`, then push again. |
+
+## Always pull before editing
+
+The bot commits to `main` almost every day (`data: refresh YYYY-MM-DD`), so a local checkout falls behind quickly. Before changing anything:
 
 ```bash
 git pull --rebase
 ```
 
-Upstream bot commits only ever touch `data/`, so rebasing code changes on top of them won't conflict unless you also edited `data/` by hand. Don't do that; let the workflow regenerate it.
+Bot commits only ever touch `data/`, so rebasing code changes on top of them won't conflict unless you also edited `data/`. Don't edit it by hand; let the workflow regenerate it. If a local run left changes there, run `git restore data/` before pulling.
 
-## State as of 2026-11-03
+## State as of 2026-12-22
 
-- Workflow is healthy: every scheduled run in late Oct / early Nov 2026 succeeded in about 20 seconds.
-- Latest published row: `2026-11-02` (USD 94.50 / 95.35).
-- Row counts: USD, EUR and GBP have 1626 rows each; JPY has 1625 (one upstream zero row dropped).
-- No code changes since the initial commit `6ef1bc6`. Apart from the v0.4.1 docs update (README changelog and this file), every later commit is a bot data refresh.
+- Workflow is healthy: the most recent scheduled runs all succeeded, mostly in 18 to 26 seconds.
+- Latest published row: `2026-12-19` (USD 91.90 / 92.75). Upstream had nothing newer when checked on 2026-12-22.
+- Row counts: USD, EUR and GBP have 1660 rows each; JPY has 1659 (one upstream zero row dropped).
+- `fetcher.py`, `requirements.txt` and `refresh.yml` are unchanged since the initial commit `6ef1bc6`. v0.4.1 and v0.4.2 changed only docs and git config files; every other commit is a bot data refresh.
 
 ## Files
 
@@ -79,7 +171,8 @@ Upstream bot commits only ever touch `data/`, so rebasing code changes on top of
 │   └── gbp.csv
 ├── README.md                      # user-facing: URLs, Sheets/Excel usage, changelog
 ├── CLAUDE.md                      # this file
-└── .gitignore                     # __pycache__/, *.pyc, venv/, .streamlit/
+├── .gitattributes                 # LF line endings on every OS (needed on Windows)
+└── .gitignore                     # __pycache__/, *.pyc, venv/, .streamlit/, .claude/settings.local.json
 ```
 
 `.streamlit/` in `.gitignore` is a leftover from v0.2.0 and harmless.
@@ -141,9 +234,11 @@ Renaming the repo, renaming the branch or making the repo private would break th
 
 ## Common tasks
 
+The `git` and `gh` commands are the same in Git Bash and PowerShell, except where noted.
+
 ```bash
-# Run locally
-./venv/bin/python fetcher.py
+# Run locally (PowerShell: .\venv\Scripts\python.exe fetcher.py)
+venv/Scripts/python.exe fetcher.py
 
 # Check recent workflow runs
 gh run list --limit 10
@@ -155,7 +250,8 @@ gh run view <run-id> --log-failed
 gh workflow run refresh-rates
 
 # Peek at the latest published values without pulling
-git fetch && git show origin/main:data/usd.csv | tail -3
+git fetch
+git show origin/main:data/usd.csv | tail -3   # PowerShell: | Select-Object -Last 3
 ```
 
 **Add a currency:** append its code to `CURRENCIES` in `fetcher.py`, check that `SBI_REFERENCE_RATES_<CODE>.csv` exists upstream, then commit and push. The push trigger produces `data/<code>.csv` within a minute. Add its URL to README's table too.
@@ -182,13 +278,21 @@ This is a single third-party dependency. If it stops updating, our CSVs stop upd
 - Known upstream oddity: all four currencies have a row for **Sunday 2026-09-27**. It is passed through as-is. Don't special-case it unless upstream corrects it.
 - Some early upstream rows are stored as `0`, and `_clean` drops them. That's why JPY has one row fewer than the others.
 
+### Known issue: dates with two rows
+
+As of 2026-12-22, 12 dates appear twice in every CSV because upstream recorded two rate publications that day: 2024-06-04, 2024-09-20, 2024-11-26, 2025-01-22, 2025-02-14, 2025-03-07, 2025-04-09, 2025-05-22, 2025-07-24, 2025-11-21, 2025-12-19 and 2026-07-14. So 1660 USD rows cover 1648 distinct dates.
+
+- `_clean` drops the time of day before sorting, and `sort_values("date")` uses pandas' default sort, which is not stable. The two rows can therefore swap places between machines or runs. The values don't change, but it creates noise in `git diff` and in some bot commits.
+- A spreadsheet lookup that takes the first match for one of these dates can return either rate.
+- Not fixed yet. `sort_values("date", kind="stable")` would keep upstream order. Keeping only one row per date would change the published data, so ask the user before doing that.
+
 ## Dependencies
 
-`requirements.txt` is unpinned (`pandas`, `requests`). Versions on the old machine were pandas 3.0.3, numpy 2.4.6 and requests 2.34.2. CI installs the latest on every run. If a future pandas release breaks `_clean`, pin the last good version in `requirements.txt`.
+`requirements.txt` is unpinned (`pandas`, `requests`). Versions on the Linux machine (Python 3.13.5) were pandas 3.0.3, numpy 2.4.6 and requests 2.34.2. CI installs the latest on every run. If a future pandas release breaks `_clean`, pin the last good version in `requirements.txt`.
 
 ## Tests
 
-None. To verify a change, run `fetcher.py` locally and run `git diff --stat data/`. A code-only change (no intended data change) should produce an empty diff.
+None. To verify a change, run `fetcher.py` locally and run `git diff --stat data/`. A code-only change (no intended data change) should produce an empty diff, apart from CRLF warnings on Windows, any rates published upstream since the last bot commit, and swapped same-date rows (see "Known issue" under Domain notes). Run `git restore data/` afterwards.
 
 ## Deliberately out of scope
 
