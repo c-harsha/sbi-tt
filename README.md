@@ -40,12 +40,12 @@ Data coverage: every working day from **2020-01-06** onward. No data exists upst
 
 ## Run locally (optional)
 
-The published files refresh on GitHub, so you only need this for development. Requires Python 3.12 or newer.
+The published files refresh on GitHub, so you only need this for development. Uses Python 3.13, the same version as the workflow.
 
 **Windows (PowerShell)**
 
 ```powershell
-py -3.13 -m venv venv
+python3.13 -m venv venv
 .\venv\Scripts\python.exe -m pip install -r requirements.txt
 .\venv\Scripts\python.exe fetcher.py
 ```
@@ -64,7 +64,11 @@ Setting up a new Windows computer? [CLAUDE.md](CLAUDE.md#working-on-windows) has
 
 ## Changelog
 
-### v0.4.3 — current
+### v0.4.4 — current
+- The GitHub Actions workflow now uses Python 3.13 instead of 3.12, matching the development machine. No changes to the fetcher, URLs or CSV format.
+- Docs: Windows setup now uses Python 3.13 from the Microsoft Store.
+
+### v0.4.3
 - Docs only. `CLAUDE.md`: set the Windows project folder to `A:\Documents\Claude\work\sbi-tt-avg`.
 
 ### v0.4.2

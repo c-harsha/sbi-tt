@@ -16,7 +16,7 @@ Publish daily SBI TT BUY / TT SELL reference rates (USD, EUR, JPY, GBP) as raw C
 | Development machine | Windows (moved from Debian Linux in December 2026) |
 | Local folder | `A:\Documents\Claude\work\sbi-tt-avg` (Git Bash: `/a/Documents/Claude/work/sbi-tt-avg`). It was `~/sbi-tt-avg` on the Linux machine. |
 | Project name in README | `sbi-tt-rates` |
-| Current version | v0.4.3 (see README changelog) |
+| Current version | v0.4.4 (see README changelog) |
 
 ## Working on Windows
 
@@ -27,7 +27,7 @@ Development happens on native Windows. No WSL or Docker is needed. The daily job
 - **Interpreter:** always call the venv's Python by path. Git Bash: `venv/Scripts/python.exe`. PowerShell: `.\venv\Scripts\python.exe`. The Linux path `venv/bin/python` does not exist here.
 - **Shell:** with Git for Windows installed, Claude Code has a Bash tool (Git Bash) and usually a PowerShell tool as well. Match the syntax to the tool: Unix syntax and forward slashes in Bash, PowerShell syntax in PowerShell.
 - **Don't activate the venv.** Calling `python.exe` by path avoids PowerShell's execution-policy error on `Activate.ps1`.
-- **`python` or `python3` may be the Microsoft Store stub.** Use `py -3.13` to create the venv, and the venv path after that.
+- **Python 3.13 comes from the Microsoft Store.** Create the venv with `python3.13`, and use the venv path after that. The `py` launcher may not be installed, so don't rely on it. Don't install a second Python.
 - **Line endings:** `.gitattributes` keeps every text file LF. Don't remove it. pandas writes CRLF on Windows, so without it every line of `data/*.csv` would show as changed. After a local run, git may print `CRLF will be replaced by LF`. That warning is harmless.
 - **Encoding:** pass `encoding="utf-8"` when opening text files in Python. Older Python versions on Windows default to cp1252, and the docs contain non-ASCII characters.
 - **`refresh.yml` stays Linux.** Its `run:` steps execute in bash on `ubuntu-latest`. Don't convert them to Windows syntax.
@@ -42,19 +42,18 @@ GitHub holds everything needed. No files have to be copied from the Linux machin
 ```powershell
 winget install --id Git.Git -e
 winget install --id GitHub.cli -e
-winget install --id Python.Python.3.13 -e
 irm https://claude.ai/install.ps1 | iex
 ```
 
-The last line installs the Claude Code CLI. Skip it if you only want the desktop app, from https://claude.com/download. Close PowerShell and open a new window so the new commands are found, then check:
+Python 3.13 is installed separately, from the Microsoft Store. The last line installs the Claude Code CLI. Skip it if you only want the desktop app, from https://claude.com/download. Close PowerShell and open a new window so the new commands are found, then check:
 
 ```powershell
 git --version
 gh --version
-py -3.13 --version
+python3.13 --version
 ```
 
-Python 3.12 or newer works. CI uses 3.12.
+The project uses Python 3.13 both here and in CI. If `python3.13` isn't found, try `python --version`, then `py -3.13 --version`, and use whichever reports 3.13.
 
 **2. Set the git identity.** Use the same name and email as the existing commits. `git log -1 --format="%an <%ae>" 6ef1bc6` on any clone shows them.
 
@@ -89,7 +88,7 @@ cd sbi-tt-avg
 **5. Create the Python environment**
 
 ```powershell
-py -3.13 -m venv venv
+python3.13 -m venv venv
 .\venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
@@ -132,8 +131,8 @@ Before deleting it, `git status` should be clean and `git log --branches --not -
 
 | Symptom | Fix |
 |---|---|
-| `py`, `git` or `gh` is not recognised | Open a new terminal. If it persists, rerun the matching `winget install`. |
-| `python` opens the Microsoft Store | Use `py -3.13` or the venv path. |
+| `git` or `gh` is not recognised | Open a new terminal. If it persists, rerun the matching `winget install`. |
+| `python3.13` is not recognised, or `python` opens the Microsoft Store | Check that Python 3.13 is installed in the Store app, and that its entries are on under Settings > Apps > Advanced app settings > App execution aliases. |
 | `Activate.ps1 cannot be loaded because running scripts is disabled` | Don't activate; call `.\venv\Scripts\python.exe` directly. |
 | `Permission denied (publickey)` | Rerun `gh auth login` with SSH, or clone over HTTPS: `gh auth setup-git`, then `git clone https://github.com/c-harsha/sbi-tt.git sbi-tt-avg`. |
 | `detected dubious ownership in repository` | Can happen if `A:` is a network or external drive. Run the `git config --global --add safe.directory ...` command that git prints. |
@@ -156,7 +155,7 @@ Bot commits only ever touch `data/`, so rebasing code changes on top of them won
 - Workflow is healthy: the most recent scheduled runs all succeeded, mostly in 18 to 26 seconds.
 - Latest published row: `2026-12-19` (USD 91.90 / 92.75). Upstream had nothing newer when checked on 2026-12-22.
 - Row counts: USD, EUR and GBP have 1660 rows each; JPY has 1659 (one upstream zero row dropped).
-- `fetcher.py`, `requirements.txt` and `refresh.yml` are unchanged since the initial commit `6ef1bc6`. v0.4.1 to v0.4.3 changed only docs and git config files; every other commit is a bot data refresh.
+- `fetcher.py` and `requirements.txt` are unchanged since the initial commit `6ef1bc6`. v0.4.1 to v0.4.3 changed only docs and git config files, and v0.4.4 moved the workflow from Python 3.12 to 3.13. Every other commit is a bot data refresh.
 
 ## Files
 
@@ -226,7 +225,7 @@ Renaming the repo, renaming the branch or making the repo private would break th
 
 - Triggers: `schedule` (`30 13 * * *` = 13:30 UTC = 19:00 IST), `push` to `main`, and `workflow_dispatch`. The push trigger means code changes regenerate `data/` immediately.
 - In practice GitHub delays scheduled runs heavily: recent runs started between about 17:50 and 22:30 UTC. That's fine because the data is only needed by the next morning. Don't "fix" it by adding more cron entries.
-- Steps: checkout → `setup-python@v5` (3.12, pip cache) → `pip install -r requirements.txt` → `python fetcher.py` → commit and push `data/` only if `git status --porcelain data/` is non-empty.
+- Steps: checkout → `setup-python@v5` (3.13, pip cache) → `pip install -r requirements.txt` → `python fetcher.py` → commit and push `data/` only if `git status --porcelain data/` is non-empty.
 - Auth: the default `GITHUB_TOKEN` with `permissions: contents: write`. There are no secrets to manage.
 - Commit author: `github-actions[bot]` (`41898282+github-actions[bot]@users.noreply.github.com`). Message: `data: refresh <UTC date>`.
 - `concurrency: refresh-rates` with `cancel-in-progress: true` keeps runs from piling up.
