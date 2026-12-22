@@ -14,9 +14,9 @@ Publish daily SBI TT BUY / TT SELL reference rates (USD, EUR, JPY, GBP) as raw C
 | Remote (SSH) | `git@github.com:c-harsha/sbi-tt.git` |
 | Default branch | `main` (only branch) |
 | Development machine | Windows (moved from Debian Linux in December 2026) |
-| Local folder | `%USERPROFILE%\projects\sbi-tt` suggested; the name does not matter. It was `~/sbi-tt-avg` on the Linux machine. |
+| Local folder | `A:\Documents\Claude\work\sbi-tt-avg` (Git Bash: `/a/Documents/Claude/work/sbi-tt-avg`). It was `~/sbi-tt-avg` on the Linux machine. |
 | Project name in README | `sbi-tt-rates` |
-| Current version | v0.4.2 (see README changelog) |
+| Current version | v0.4.3 (see README changelog) |
 
 ## Working on Windows
 
@@ -77,13 +77,13 @@ ssh -T git@github.com
 
 Answer `yes` to the first-time host question. The expected reply is `Hi c-harsha! You've successfully authenticated, but GitHub does not provide shell access.` Create a new key on this computer; don't copy keys or tokens from the old one.
 
-**4. Clone.** Keep it out of OneDrive-synced folders (often Desktop and Documents), because syncing `.git` and `venv` causes locked files.
+**4. Clone** into `A:\Documents\Claude\work\sbi-tt-avg`. The last argument of `git clone` sets the folder name, because the GitHub repo is called `sbi-tt`. If `A:\Documents` is synced by OneDrive or a similar tool, exclude this folder: syncing `.git` and `venv` causes locked files.
 
 ```powershell
-mkdir $HOME\projects -Force
-cd $HOME\projects
-git clone git@github.com:c-harsha/sbi-tt.git
-cd sbi-tt
+mkdir A:\Documents\Claude\work -Force
+cd A:\Documents\Claude\work
+git clone git@github.com:c-harsha/sbi-tt.git sbi-tt-avg
+cd sbi-tt-avg
 ```
 
 **5. Create the Python environment**
@@ -107,8 +107,8 @@ gh run list --limit 5
 
 **7. Open it in Claude**
 
-- **Desktop app:** open the **Code** tab, choose the local environment, and select the `sbi-tt` folder as the project folder. Ordinary chats in the app don't work inside the folder or load this file.
-- **CLI:** run `claude` from inside the `sbi-tt` folder.
+- **Desktop app:** open the **Code** tab, choose the local environment, and select `A:\Documents\Claude\work\sbi-tt-avg` as the project folder. Ordinary chats in the app don't work inside the folder or load this file.
+- **CLI:** run `claude` from inside the `sbi-tt-avg` folder.
 
 Claude reads this `CLAUDE.md` automatically. To confirm, ask: "What does this project do, and is the daily refresh healthy?"
 
@@ -135,7 +135,8 @@ Before deleting it, `git status` should be clean and `git log --branches --not -
 | `py`, `git` or `gh` is not recognised | Open a new terminal. If it persists, rerun the matching `winget install`. |
 | `python` opens the Microsoft Store | Use `py -3.13` or the venv path. |
 | `Activate.ps1 cannot be loaded because running scripts is disabled` | Don't activate; call `.\venv\Scripts\python.exe` directly. |
-| `Permission denied (publickey)` | Rerun `gh auth login` with SSH, or clone over HTTPS: `gh auth setup-git`, then `git clone https://github.com/c-harsha/sbi-tt.git`. |
+| `Permission denied (publickey)` | Rerun `gh auth login` with SSH, or clone over HTTPS: `gh auth setup-git`, then `git clone https://github.com/c-harsha/sbi-tt.git sbi-tt-avg`. |
+| `detected dubious ownership in repository` | Can happen if `A:` is a network or external drive. Run the `git config --global --add safe.directory ...` command that git prints. |
 | Every line in `data/*.csv` shows as changed | Check that `.gitattributes` exists, then run `git restore data/`. |
 | `ReadTimeout` from `fetcher.py` | Usually a temporary network problem reaching GitHub. Run it again. The script rewrites whole files, so a rerun is always safe. |
 | `git push` rejected (non-fast-forward) | The bot pushed first. Run `git pull --rebase`, then push again. |
@@ -155,7 +156,7 @@ Bot commits only ever touch `data/`, so rebasing code changes on top of them won
 - Workflow is healthy: the most recent scheduled runs all succeeded, mostly in 18 to 26 seconds.
 - Latest published row: `2026-12-19` (USD 91.90 / 92.75). Upstream had nothing newer when checked on 2026-12-22.
 - Row counts: USD, EUR and GBP have 1660 rows each; JPY has 1659 (one upstream zero row dropped).
-- `fetcher.py`, `requirements.txt` and `refresh.yml` are unchanged since the initial commit `6ef1bc6`. v0.4.1 and v0.4.2 changed only docs and git config files; every other commit is a bot data refresh.
+- `fetcher.py`, `requirements.txt` and `refresh.yml` are unchanged since the initial commit `6ef1bc6`. v0.4.1 to v0.4.3 changed only docs and git config files; every other commit is a bot data refresh.
 
 ## Files
 

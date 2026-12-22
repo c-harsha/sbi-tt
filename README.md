@@ -64,7 +64,10 @@ Setting up a new Windows computer? [CLAUDE.md](CLAUDE.md#working-on-windows) has
 
 ## Changelog
 
-### v0.4.2 — current
+### v0.4.3 — current
+- Docs only. `CLAUDE.md`: set the Windows project folder to `A:\Documents\Claude\work\sbi-tt-avg`.
+
+### v0.4.2
 - Development moved to Windows. No changes to the fetcher, workflow, URLs or data.
 - `CLAUDE.md`: added Windows rules for Claude, a setup checklist and troubleshooting, and refreshed the project status.
 - `README.md`: added Windows commands for running locally.
